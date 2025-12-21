@@ -2,10 +2,215 @@
     "openapi": "3.0.0",
     "info": {
         "title": "Menggala Ranch API",
-        "description": "API Documentation for Menggala Ranch Application",
+        "description": "API Documentation for Menggala Ranch Application - Full JWT Authentication",
         "version": "1.0.0"
     },
+    "servers": [
+        {
+            "url": "http://localhost:8000",
+            "description": "API Server (Laravel Development Server)"
+        },
+        {
+            "url": "http://127.0.0.1:8000",
+            "description": "API Server (Alternative)"
+        }
+    ],
     "paths": {
+        "/api/admin/profile": {
+            "get": {
+                "tags": [
+                    "Admin - Profile"
+                ],
+                "summary": "Get admin profile",
+                "operationId": "93aea46b43fcb088fabe0802c3aaa610",
+                "responses": {
+                    "200": {
+                        "description": "Admin profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "ID_Admin": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "Nama_Admin": {
+                                                    "type": "string",
+                                                    "example": "Admin Name"
+                                                },
+                                                "Username": {
+                                                    "type": "string",
+                                                    "example": "admin"
+                                                },
+                                                "Foto_Admin": {
+                                                    "type": "string",
+                                                    "example": "admin/foto/example.jpg",
+                                                    "nullable": true
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Admin - Profile"
+                ],
+                "summary": "Update admin profile",
+                "operationId": "4ba130e47519aa04b231a7eca5d0898a",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "Nama_Admin",
+                                    "Username"
+                                ],
+                                "properties": {
+                                    "Nama_Admin": {
+                                        "type": "string",
+                                        "example": "Admin Name"
+                                    },
+                                    "Username": {
+                                        "type": "string",
+                                        "example": "admin"
+                                    },
+                                    "Foto_Admin": {
+                                        "description": "Profile picture",
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profile updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/password": {
+            "put": {
+                "tags": [
+                    "Admin - Profile"
+                ],
+                "summary": "Update admin password",
+                "operationId": "c4b18b51826f40bd4824596d4946ecf9",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "current_password",
+                                    "new_password",
+                                    "new_password_confirmation"
+                                ],
+                                "properties": {
+                                    "current_password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "oldpassword"
+                                    },
+                                    "new_password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "newpassword123"
+                                    },
+                                    "new_password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "newpassword123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Password updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/register": {
             "post": {
                 "tags": [
@@ -251,17 +456,17 @@
                 }
             }
         },
-        "/api/me": {
-            "get": {
+        "/api/logout": {
+            "post": {
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "Get authenticated user",
-                "description": "Get current authenticated user (customer or admin)",
-                "operationId": "8367feff40ba10e43187792cad3132c1",
+                "summary": "Logout user",
+                "description": "Logout and invalidate JWT token",
+                "operationId": "ad65cbbd4e9f201619eae184a5961a98",
                 "responses": {
                     "200": {
-                        "description": "User information",
+                        "description": "Logout successful",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -270,8 +475,9 @@
                                             "type": "boolean",
                                             "example": true
                                         },
-                                        "data": {
-                                            "type": "object"
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Successfully logged out"
                                         }
                                     },
                                     "type": "object"
@@ -279,8 +485,8 @@
                             }
                         }
                     },
-                    "401": {
-                        "description": "Unauthorized"
+                    "500": {
+                        "description": "Failed to logout"
                     }
                 },
                 "security": [
@@ -290,14 +496,14 @@
                 ]
             }
         },
-        "/api/logout": {
+        "/api/admin/logout": {
             "post": {
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "Logout user",
-                "description": "Logout and invalidate JWT token",
-                "operationId": "ad65cbbd4e9f201619eae184a5961a98",
+                "summary": "Logout admin",
+                "description": "Logout admin and invalidate JWT token",
+                "operationId": "26c85ecac370a136a1ac34d2f64b51de",
                 "responses": {
                     "200": {
                         "description": "Logout successful",
@@ -378,12 +584,1234 @@
                     }
                 ]
             }
+        },
+        "/api/admin/customer": {
+            "get": {
+                "tags": [
+                    "Admin - Customer"
+                ],
+                "summary": "List all customers (Admin)",
+                "operationId": "07e6b2cc30d59fc4962ba7c7c9e88aee",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Search by name, email or phone",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of customers",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/customer/{id}": {
+            "get": {
+                "tags": [
+                    "Admin - Customer"
+                ],
+                "summary": "Get customer details (Admin)",
+                "operationId": "8794e74ae8020886eba49a186593038c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Customer details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Customer not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/customer/profile": {
+            "get": {
+                "tags": [
+                    "Customer - Profile"
+                ],
+                "summary": "Get customer profile",
+                "operationId": "9ff05dfc77faad02a3d0ed4bbecbed73",
+                "responses": {
+                    "200": {
+                        "description": "Customer profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Customer - Profile"
+                ],
+                "summary": "Update customer profile",
+                "operationId": "1e2c9cc3dc93e2f2bf4de9d2ee13081f",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "Nama_Customer",
+                                    "Email"
+                                ],
+                                "properties": {
+                                    "Nama_Customer": {
+                                        "type": "string",
+                                        "example": "John Doe"
+                                    },
+                                    "Email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "john@example.com"
+                                    },
+                                    "No_HP": {
+                                        "type": "string",
+                                        "example": "081234567890",
+                                        "nullable": true
+                                    },
+                                    "Foto_Customer": {
+                                        "description": "Profile picture file",
+                                        "type": "string",
+                                        "format": "binary",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profile updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/customer/password": {
+            "put": {
+                "tags": [
+                    "Customer - Profile"
+                ],
+                "summary": "Update customer password",
+                "operationId": "c0a7f12bf82824d55cd50768ee018838",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "new_password",
+                                    "new_password_confirmation"
+                                ],
+                                "properties": {
+                                    "current_password": {
+                                        "description": "Required for regular users, optional for Google OAuth users",
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "oldpassword",
+                                        "nullable": true
+                                    },
+                                    "new_password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "newpassword123"
+                                    },
+                                    "new_password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "newpassword123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Password updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/paket-wisata": {
+            "get": {
+                "tags": [
+                    "Public - Paket Wisata"
+                ],
+                "summary": "List all active tour packages",
+                "operationId": "cc769f0f678c4866a4871dc9ed368a73",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Search by package name or location",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Filter by status",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "Aktif",
+                                "Nonaktif"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Items per page",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of tour packages",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/admin/paket-wisata": {
+            "get": {
+                "tags": [
+                    "Admin - Paket Wisata"
+                ],
+                "summary": "List all tour packages (Admin)",
+                "operationId": "e0cd122a9bca0ece674c271a52b0d987",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Search by package name or location",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Filter by status",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "Aktif",
+                                "Nonaktif"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Items per page",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of tour packages",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin - Paket Wisata"
+                ],
+                "summary": "Create new tour package",
+                "operationId": "69291046eb8a2d0f88123bc552b7c0b4",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "Nama_Paket",
+                                    "Deskripsi_Paket",
+                                    "Harga_Tiket",
+                                    "Status"
+                                ],
+                                "properties": {
+                                    "Nama_Paket": {
+                                        "type": "string",
+                                        "example": "Paket Prewedding"
+                                    },
+                                    "Deskripsi_Paket": {
+                                        "type": "string",
+                                        "example": "Paket lengkap untuk foto prewedding"
+                                    },
+                                    "Deskripsi_Singkat": {
+                                        "type": "string",
+                                        "example": "Paket prewedding dengan berbagai fasilitas"
+                                    },
+                                    "Harga_Tiket": {
+                                        "type": "integer",
+                                        "example": 250000
+                                    },
+                                    "Gambar_Card": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "Fasilitas": {
+                                        "type": "string",
+                                        "example": "Parkir\\nToilet\\nMushola"
+                                    },
+                                    "Aktivitas": {
+                                        "type": "string",
+                                        "example": "Foto\\nFeeding\\nTrekking"
+                                    },
+                                    "FAQ": {
+                                        "type": "string",
+                                        "example": "Q: Apakah bisa bawa kamera?|A: Bisa"
+                                    },
+                                    "Status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "Aktif",
+                                            "Nonaktif"
+                                        ],
+                                        "example": "Aktif"
+                                    },
+                                    "Galeri_Files[]": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Package created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/paket-wisata/{id}": {
+            "get": {
+                "tags": [
+                    "Public - Paket Wisata"
+                ],
+                "summary": "Get tour package details",
+                "operationId": "44b2e2e6601b29d5bb546141ec1bd139",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Package details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Package not found"
+                    }
+                }
+            }
+        },
+        "/api/admin/paket-wisata/{id}": {
+            "get": {
+                "tags": [
+                    "Admin - Paket Wisata"
+                ],
+                "summary": "Get tour package details (Admin)",
+                "operationId": "497bb5e389a902a5c58354804e1f09a8",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Package details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Package not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Admin - Paket Wisata"
+                ],
+                "summary": "Delete tour package",
+                "operationId": "7c231bd8e1ce1ae4324287572f3bdaf3",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Package deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Package not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/reservasi": {
+            "get": {
+                "tags": [
+                    "Admin - Reservasi"
+                ],
+                "summary": "List all reservations (Admin)",
+                "operationId": "3e5e01b3bd27d40c66251023c14d72d0",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Search by code, order ID, customer name or email",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Filter by status",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "paid",
+                                "pending",
+                                "cancelled"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of reservations",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/customer/reservations": {
+            "get": {
+                "tags": [
+                    "Customer - Reservasi"
+                ],
+                "summary": "2. Get customer's reservations",
+                "description": "Get all reservations for the authenticated customer",
+                "operationId": "2_listCustomerReservations",
+                "responses": {
+                    "200": {
+                        "description": "List of customer reservations",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Customer - Reservasi"
+                ],
+                "summary": "1. Create new reservation",
+                "description": "Create a new reservation for the authenticated customer",
+                "operationId": "1_createCustomerReservation",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "ID_Paket",
+                                    "Jumlah_Tiket",
+                                    "Tanggal_Reservasi"
+                                ],
+                                "properties": {
+                                    "ID_Paket": {
+                                        "description": "ID of the tour package",
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "Jumlah_Tiket": {
+                                        "description": "Number of tickets",
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "example": 2
+                                    },
+                                    "Tanggal_Reservasi": {
+                                        "description": "Reservation date (must be today or future)",
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-12-25"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Reservation created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "description": "Tour package not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/reservasi/{id}": {
+            "get": {
+                "tags": [
+                    "Admin - Reservasi"
+                ],
+                "summary": "Get reservation details (Admin)",
+                "description": "Get detailed information about a specific reservation",
+                "operationId": "8b193cd1e2152573162ae0ab64f4ff80",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Reservation ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Reservation details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Reservation not found"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Admin - Reservasi"
+                ],
+                "summary": "Delete reservation (Admin)",
+                "operationId": "0cb09774ecec051b99353f457e6811f9",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Reservation deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Reservation not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/customer/reservations/{id}": {
+            "get": {
+                "tags": [
+                    "Customer - Reservasi"
+                ],
+                "summary": "3. Get customer's reservation details",
+                "description": "Get detailed information about a specific reservation for the authenticated customer",
+                "operationId": "3_getCustomerReservationDetail",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Reservation ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Reservation details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Reservation not found"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/ulasan": {
+            "get": {
+                "tags": [
+                    "Admin - Ulasan"
+                ],
+                "summary": "List all reviews (Admin)",
+                "operationId": "b55193c6a42197f90e2b910166274adb",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Search by customer name or email",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of reviews",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/ulasan/{id}": {
+            "get": {
+                "tags": [
+                    "Admin - Ulasan"
+                ],
+                "summary": "Get review details (Admin)",
+                "operationId": "8d12bf885f42af505830540ff2726dc9",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Review details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Review not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/customer/reviews": {
+            "get": {
+                "tags": [
+                    "Customer - Ulasan"
+                ],
+                "summary": "Get customer's reviews",
+                "operationId": "055635fbd7a79b882899b66f911436c8",
+                "responses": {
+                    "200": {
+                        "description": "List of customer reviews",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Customer - Ulasan"
+                ],
+                "summary": "Create new review",
+                "operationId": "9316418ddd6c533e1443117003b0cb1d",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "ID_Paket",
+                                    "Rating"
+                                ],
+                                "properties": {
+                                    "ID_Paket": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "Rating": {
+                                        "type": "integer",
+                                        "maximum": 5,
+                                        "minimum": 1,
+                                        "example": 5
+                                    },
+                                    "Aspek_Dinilai": {
+                                        "type": "string",
+                                        "example": "Pelayanan, Kebersihan, Fasilitas"
+                                    },
+                                    "Komentar": {
+                                        "type": "string",
+                                        "example": "Sangat puas dengan pelayanan"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Review created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
         }
     },
     "components": {
         "securitySchemes": {
             "bearerAuth": {
                 "type": "http",
+                "description": "Enter JWT token in format: Bearer {token}",
                 "bearerFormat": "JWT",
                 "scheme": "bearer"
             }
@@ -391,8 +1819,44 @@
     },
     "tags": [
         {
+            "name": "Admin - Profile",
+            "description": "Admin endpoints for profile management"
+        },
+        {
             "name": "Authentication",
-            "description": "Authentication"
+            "description": "Authentication endpoints (register, login, logout, refresh)"
+        },
+        {
+            "name": "Public - Paket Wisata",
+            "description": "Public endpoints for tour packages"
+        },
+        {
+            "name": "Admin - Paket Wisata",
+            "description": "Admin endpoints for managing tour packages"
+        },
+        {
+            "name": "Admin - Reservasi",
+            "description": "Admin endpoints for managing reservations"
+        },
+        {
+            "name": "Admin - Customer",
+            "description": "Admin endpoints for managing customers"
+        },
+        {
+            "name": "Admin - Ulasan",
+            "description": "Admin endpoints for managing reviews"
+        },
+        {
+            "name": "Customer - Profile",
+            "description": "Customer endpoints for profile management"
+        },
+        {
+            "name": "Customer - Reservasi",
+            "description": "Customer endpoints for viewing reservations"
+        },
+        {
+            "name": "Customer - Ulasan",
+            "description": "Customer endpoints for managing reviews"
         }
     ]
 }

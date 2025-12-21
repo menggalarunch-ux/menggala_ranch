@@ -39,13 +39,31 @@ class JwtCustomer
 
             // Authenticate using customer guard
             JWTAuth::setToken($token);
-            $user = JWTAuth::setRequest($request)->parseToken()->authenticate('customer');
+            
+            // Parse token to get payload
+            $payload = JWTAuth::getPayload();
+            $userId = $payload->get('sub');
+            $userType = $payload->get('type');
+            
+            // Verify user type is customer
+            if ($userType !== 'customer') {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akses ditolak. Token bukan untuk customer.'
+                    ], 403);
+                }
+                return redirect('/login')->with('error', 'Akses ditolak');
+            }
+            
+            // Find customer by ID
+            $user = \App\Models\Customer::find($userId);
 
             if (!$user) {
                 if ($request->expectsJson()) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'User tidak ditemukan'
+                        'message' => 'Customer tidak ditemukan'
                     ], 401);
                 }
                 return redirect('/login')->with('error', 'Sesi Anda telah berakhir');
@@ -64,6 +82,9 @@ class JwtCustomer
 
             // Attach user to request
             $request->merge(['user' => $user]);
+            $request->setUserResolver(function () use ($user) {
+                return $user;
+            });
             auth('customer')->setUser($user);
 
         } catch (JWTException $e) {

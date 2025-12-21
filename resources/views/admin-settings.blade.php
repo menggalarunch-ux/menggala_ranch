@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Settings | Menggala Ranch</title>
+  <title>Profile | Menggala Ranch</title>
   <link rel="icon" type="image/png" href="{{ asset('assets/logo2.png') }}">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -12,6 +12,29 @@
       background: rgba(255, 255, 255, 0.92);
       box-shadow: 0 30px 70px rgba(15, 23, 42, 0.08);
       backdrop-filter: blur(18px);
+    }
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    @keyframes slideInRight {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.3s ease-out;
     }
   </style>
 </head>
@@ -47,7 +70,7 @@
         ['label' => 'Kelola Paket Wisata', 'icon' => 'package', 'color' => 'text-emerald-500 bg-emerald-50', 'route' => 'admin.kelola-paket', 'active' => false],
         ['label' => 'Kelola Keuangan', 'icon' => 'wallet', 'color' => 'text-teal-500 bg-teal-50', 'route' => 'admin.kelola-keuangan', 'active' => false],
         ['label' => 'Kelola Artikel', 'icon' => 'article', 'color' => 'text-emerald-500 bg-emerald-50', 'route' => 'admin.kelola-artikel', 'active' => false],
-        ['label' => 'Settings', 'icon' => 'cog', 'color' => 'text-emerald-500 bg-emerald-50', 'route' => 'admin.settings', 'active' => true],
+        ['label' => 'Profile', 'icon' => 'cog', 'color' => 'text-emerald-500 bg-emerald-50', 'route' => 'admin.settings', 'active' => true],
       ];
       @endphp
       @foreach ($sidebar as $item)
@@ -171,7 +194,7 @@
         <h2 class="text-xl font-bold text-slate-800">Profile Settings</h2>
       </div>
 
-      <form action="{{ route('admin.settings.update-profile') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+      <form action="{{ route('admin.settings.update-profile') }}" method="POST" enctype="multipart/form-data" class="space-y-6" id="profileForm">
         @csrf
         @method('PUT')
 
@@ -210,19 +233,8 @@
               @enderror
             </div>
 
-            <div>
-              <label class="block text-sm font-semibold text-slate-700 mb-2">
-                Username <span class="text-rose-500">*</span>
-              </label>
-              <input type="text" name="Username" value="{{ old('Username', $admin->Username) }}" required
-                     class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 outline-none">
-              @error('Username')
-                <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
-              @enderror
-            </div>
-
             <div class="pt-4">
-              <button type="submit" class="px-6 py-3 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition">
+              <button type="submit" class="px-6 py-3 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition" id="submitProfileBtn">
                 Simpan Perubahan
               </button>
             </div>
@@ -277,7 +289,7 @@
         </div>
 
         <div class="pt-4">
-          <button type="submit" class="px-6 py-3 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition">
+          <button type="submit" class="px-6 py-3 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition" id="submitPasswordBtn">
             Ubah Password
           </button>
         </div>
@@ -285,15 +297,25 @@
     </section>
   </main>
 
-  @if(session('success'))
-  <div id="successAlert" class="fixed top-4 right-4 bg-emerald-500 text-white px-6 py-3 rounded-xl shadow-lg z-50">
-    {{ session('success') }}
-  </div>
-  @endif
 
-  @if(session('error'))
-  <div id="errorAlert" class="fixed top-4 right-4 bg-rose-500 text-white px-6 py-3 rounded-xl shadow-lg z-50">
-    {{ session('error') }}
+  @if($errors->any())
+  <div id="errorAlert" class="bg-rose-500 text-white px-6 py-3 rounded-xl shadow-lg mb-3 flex items-center gap-3" style="position: fixed; top: 1rem; right: 1rem; z-index: 9999; display: flex !important; min-width: 300px; max-width: 500px;">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <div class="flex-1">
+      <p class="font-semibold mb-1">Terjadi kesalahan:</p>
+      <ul class="text-sm list-disc list-inside">
+        @foreach($errors->all() as $error)
+          <li>{{ $error }}</li>
+        @endforeach
+      </ul>
+    </div>
+    <button onclick="closeAlert('errorAlert')" class="ml-2 hover:bg-rose-600 rounded p-1 transition flex-shrink-0">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
   </div>
   @endif
 
@@ -354,18 +376,237 @@
     }
   }
 
-  // Auto hide alerts
+  // Close alert function
+  function closeAlert(alertId) {
+    const alert = document.getElementById(alertId);
+    if (alert) {
+      alert.style.transition = 'opacity 0.5s, transform 0.5s';
+      alert.style.opacity = '0';
+      alert.style.transform = 'translateX(100%)';
+      setTimeout(() => alert.remove(), 500);
+    }
+  }
+
+  // Auto hide alerts after 5 seconds
+  (function() {
+    const successAlert = document.getElementById('successAlert');
+    const errorAlert = document.getElementById('errorAlert');
+    
+    if (successAlert || errorAlert) {
+      setTimeout(function() {
+        if (successAlert) {
+          successAlert.style.transition = 'opacity 0.5s, transform 0.5s';
+          successAlert.style.opacity = '0';
+          successAlert.style.transform = 'translateX(100%)';
+          setTimeout(function() {
+            if (successAlert.parentNode) {
+              successAlert.remove();
+            }
+          }, 500);
+        }
+        
+        if (errorAlert) {
+          errorAlert.style.transition = 'opacity 0.5s, transform 0.5s';
+          errorAlert.style.opacity = '0';
+          errorAlert.style.transform = 'translateX(100%)';
+          setTimeout(function() {
+            if (errorAlert.parentNode) {
+              errorAlert.remove();
+            }
+          }, 500);
+        }
+      }, 5000);
+    }
+  })();
+
+  // Auto hide alerts after 5 seconds
   setTimeout(() => {
     const alerts = document.querySelectorAll('#successAlert, #errorAlert');
     alerts.forEach(alert => {
-      if (alert) {
-        alert.style.transition = 'opacity 0.5s';
+      if (alert && alert.style.display !== 'none') {
+        alert.style.transition = 'opacity 0.5s, transform 0.5s';
         alert.style.opacity = '0';
-        setTimeout(() => alert.remove(), 500);
+        alert.style.transform = 'translateX(100%)';
+        setTimeout(() => {
+          if (alert.parentNode) {
+            alert.remove();
+          }
+        }, 500);
       }
     });
-  }, 3000);
+  }, 5000);
 </script>
+
+@php
+  // Check both flash and regular session
+  $successMessage = session('success') ?? session('_success_message');
+  $errorMessage = session('error') ?? session('_error_message');
+  $hasSuccess = !empty($successMessage);
+  $hasError = !empty($errorMessage);
+  $successMsg = $successMessage;
+  $errorMsg = $errorMessage;
+  
+  // Debug: Log session state
+  \Log::info('admin-settings view: Session check', [
+    'has_success_flash' => session()->has('success'),
+    'has_error_flash' => session()->has('error'),
+    'has_success_regular' => session()->has('_success_message'),
+    'has_error_regular' => session()->has('_error_message'),
+    'success_value' => $successMessage,
+    'error_value' => $errorMessage,
+    'all_session_keys' => array_keys(session()->all())
+  ]);
+  
+  // Clear session messages after reading (if using regular session)
+  if (session('_success_message')) {
+    session()->forget('_success_message');
+  }
+  if (session('_error_message')) {
+    session()->forget('_error_message');
+  }
+@endphp
+
+@if($successMessage)
+<div id="successAlert" style="position: fixed !important; top: 20px !important; right: 20px !important; z-index: 99999 !important; background: #10b981 !important; color: white !important; padding: 16px 24px !important; border-radius: 12px !important; box-shadow: 0 10px 25px rgba(0,0,0,0.2) !important; display: flex !important; align-items: center !important; gap: 12px !important; min-width: 300px !important; max-width: 500px !important;">
+  <svg xmlns="http://www.w3.org/2000/svg" style="width: 20px; height: 20px; flex-shrink: 0;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+  <span style="flex: 1;">{{ $successMessage }}</span>
+  <button onclick="this.parentElement.remove()" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 4px; border-radius: 4px; cursor: pointer; flex-shrink: 0;">
+    <svg xmlns="http://www.w3.org/2000/svg" style="width: 16px; height: 16px;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+    </svg>
+  </button>
+</div>
+<script>
+  setTimeout(function() {
+    const alert = document.getElementById('successAlert');
+    if (alert && alert.parentNode) {
+      alert.style.transition = 'opacity 0.5s, transform 0.5s';
+      alert.style.opacity = '0';
+      alert.style.transform = 'translateX(100%)';
+      setTimeout(function() { 
+        if (alert && alert.parentNode) {
+          alert.remove(); 
+        }
+      }, 500);
+    }
+  }, 5000);
+</script>
+@endif
+
+@if($errorMessage)
+<div id="errorAlert" style="position: fixed !important; top: 20px !important; right: 20px !important; z-index: 99999 !important; background: #ef4444 !important; color: white !important; padding: 16px 24px !important; border-radius: 12px !important; box-shadow: 0 10px 25px rgba(0,0,0,0.2) !important; display: flex !important; align-items: center !important; gap: 12px !important; min-width: 300px !important; max-width: 500px !important;">
+  <svg xmlns="http://www.w3.org/2000/svg" style="width: 20px; height: 20px; flex-shrink: 0;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+  <span style="flex: 1;">{{ $errorMessage }}</span>
+  <button onclick="this.parentElement.remove()" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 4px; border-radius: 4px; cursor: pointer; flex-shrink: 0;">
+    <svg xmlns="http://www.w3.org/2000/svg" style="width: 16px; height: 16px;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+    </svg>
+  </button>
+</div>
+<script>
+  setTimeout(function() {
+    const alert = document.getElementById('errorAlert');
+    if (alert && alert.parentNode) {
+      alert.style.transition = 'opacity 0.5s, transform 0.5s';
+      alert.style.opacity = '0';
+      alert.style.transform = 'translateX(100%)';
+      setTimeout(function() { 
+        if (alert && alert.parentNode) {
+          alert.remove(); 
+        }
+      }, 500);
+    }
+  }, 5000);
+</script>
+@endif
+
+<script>
+  // Debug: Check session messages
+  console.log('Has success:', {{ $hasSuccess ? 'true' : 'false' }}, 'Message:', '{{ addslashes($successMsg ?? '') }}');
+  console.log('Has error:', {{ $hasError ? 'true' : 'false' }}, 'Message:', '{{ addslashes($errorMsg ?? '') }}');
+  
+  // Force check and create notification if needed
+  @if($hasSuccess && !empty($successMsg))
+    setTimeout(function() {
+      let alert = document.getElementById('successAlert');
+      if (!alert) {
+        console.log('Creating success alert manually');
+        alert = document.createElement('div');
+        alert.id = 'successAlert';
+        alert.style.cssText = 'position: fixed !important; top: 20px !important; right: 20px !important; z-index: 99999 !important; background: #10b981 !important; color: white !important; padding: 16px 24px !important; border-radius: 12px !important; box-shadow: 0 10px 25px rgba(0,0,0,0.2) !important; display: flex !important; align-items: center !important; gap: 12px !important; min-width: 300px !important; max-width: 500px !important;';
+        alert.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" style="width: 20px; height: 20px; flex-shrink: 0;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span style="flex: 1;">{{ $successMessage }}</span>
+          <button onclick="this.parentElement.remove()" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 4px; border-radius: 4px; cursor: pointer; flex-shrink: 0;">
+            <svg xmlns="http://www.w3.org/2000/svg" style="width: 16px; height: 16px;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        `;
+        document.body.appendChild(alert);
+        setTimeout(function() {
+          if (alert && alert.parentNode) {
+            alert.style.transition = 'opacity 0.5s, transform 0.5s';
+            alert.style.opacity = '0';
+            alert.style.transform = 'translateX(100%)';
+            setTimeout(function() { 
+              if (alert && alert.parentNode) {
+                alert.remove(); 
+              }
+            }, 500);
+          }
+        }, 5000);
+      } else {
+        console.log('Success alert already exists');
+      }
+    }, 200);
+  @endif
+  
+  @if($hasError && !empty($errorMsg))
+    setTimeout(function() {
+      let alert = document.getElementById('errorAlert');
+      if (!alert) {
+        console.log('Creating error alert manually');
+        alert = document.createElement('div');
+        alert.id = 'errorAlert';
+        alert.style.cssText = 'position: fixed !important; top: 20px !important; right: 20px !important; z-index: 99999 !important; background: #ef4444 !important; color: white !important; padding: 16px 24px !important; border-radius: 12px !important; box-shadow: 0 10px 25px rgba(0,0,0,0.2) !important; display: flex !important; align-items: center !important; gap: 12px !important; min-width: 300px !important; max-width: 500px !important;';
+        alert.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" style="width: 20px; height: 20px; flex-shrink: 0;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span style="flex: 1;">{{ $errorMessage }}</span>
+          <button onclick="this.parentElement.remove()" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 4px; border-radius: 4px; cursor: pointer; flex-shrink: 0;">
+            <svg xmlns="http://www.w3.org/2000/svg" style="width: 16px; height: 16px;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        `;
+        document.body.appendChild(alert);
+        setTimeout(function() {
+          if (alert && alert.parentNode) {
+            alert.style.transition = 'opacity 0.5s, transform 0.5s';
+            alert.style.opacity = '0';
+            alert.style.transform = 'translateX(100%)';
+            setTimeout(function() { 
+              if (alert && alert.parentNode) {
+                alert.remove(); 
+              }
+            }, 500);
+          }
+        }, 5000);
+      } else {
+        console.log('Error alert already exists');
+      }
+    }, 200);
+  @endif
+</script>
+
 </body>
 </html>
 

@@ -47,7 +47,7 @@
         ['label' => 'Kelola Paket Wisata', 'icon' => 'package', 'color' => 'text-emerald-500 bg-emerald-50', 'route' => 'admin.kelola-paket', 'active' => false],
         ['label' => 'Kelola Keuangan', 'icon' => 'wallet', 'color' => 'text-teal-500 bg-teal-50', 'route' => 'admin.kelola-keuangan', 'active' => false],
         ['label' => 'Kelola Artikel', 'icon' => 'article', 'color' => 'text-emerald-500 bg-emerald-50', 'route' => 'admin.kelola-artikel', 'active' => false],
-        ['label' => 'Settings', 'icon' => 'cog', 'color' => 'text-emerald-500 bg-emerald-50', 'route' => 'admin.settings', 'active' => false],
+        ['label' => 'Profile', 'icon' => 'cog', 'color' => 'text-emerald-500 bg-emerald-50', 'route' => 'admin.settings', 'active' => false],
       ];
       @endphp
       @foreach ($sidebar as $item)
@@ -274,11 +274,6 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                       </svg>
                     </button>
-                    <button onclick="editCustomer({{ $customer['id'] }})" class="p-2 rounded-lg bg-emerald-50 text-emerald-500 hover:bg-emerald-100 transition" title="Edit">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                    </button>
                   </div>
                 </td>
               </tr>
@@ -447,35 +442,11 @@
     document.getElementById('detailModal').classList.remove('flex');
   }
 
-  // Edit Modal
-  function editCustomer(id) {
-    fetch(`/admin/customer/${id}`)
-      .then(response => response.json())
-      .then(data => {
-        document.getElementById('editNama').value = data.Nama_Customer || '';
-        document.getElementById('editEmail').value = data.Email || '';
-        document.getElementById('editNoHP').value = data.No_HP || '';
-        document.getElementById('editStatus').value = data.Status || '';
-        document.getElementById('editForm').action = `/admin/customer/${id}`;
-        document.getElementById('editModal').classList.remove('hidden');
-        document.getElementById('editModal').classList.add('flex');
-      })
-      .catch(error => {
-        console.error('Error:', error);
-        alert('Gagal memuat data customer');
-      });
-  }
-
-  function closeEditModal() {
-    document.getElementById('editModal').classList.add('hidden');
-    document.getElementById('editModal').classList.remove('flex');
-  }
 
   // Close modal when clicking outside
   document.addEventListener('click', function(event) {
-    if (event.target.id === 'detailModal' || event.target.id === 'editModal') {
+    if (event.target.id === 'detailModal') {
       closeDetailModal();
-      closeEditModal();
     }
   });
 </script>
@@ -497,53 +468,6 @@
   </div>
 </div>
 
-<!-- Edit Modal -->
-<div id="editModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-  <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-    <div class="p-6 border-b border-slate-200 flex items-center justify-between">
-      <h2 class="text-xl font-bold text-slate-800">Edit Customer</h2>
-      <button onclick="closeEditModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
-    </div>
-    <form id="editForm" method="POST" class="p-6">
-      @csrf
-      @method('PUT')
-      <div class="space-y-4">
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-2">Nama Customer <span class="text-rose-500">*</span></label>
-          <input type="text" id="editNama" name="Nama_Customer" required
-                 class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 outline-none">
-        </div>
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-2">Email <span class="text-rose-500">*</span></label>
-          <input type="email" id="editEmail" name="Email" required
-                 class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 outline-none">
-        </div>
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-2">No HP</label>
-          <input type="text" id="editNoHP" name="No_HP"
-                 class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 outline-none">
-        </div>
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-2">Status</label>
-          <input type="text" id="editStatus" name="Status"
-                 class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 outline-none">
-        </div>
-        <div class="flex items-center gap-3 pt-4">
-          <button type="submit" class="flex-1 px-6 py-2.5 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition">
-            Simpan Perubahan
-          </button>
-          <button type="button" onclick="closeEditModal()" class="px-6 py-2.5 border border-slate-300 text-slate-700 rounded-xl font-semibold hover:bg-slate-50 transition">
-            Batal
-          </button>
-        </div>
-      </div>
-    </form>
-  </div>
-</div>
 
 @if(session('success'))
 <div id="successAlert" class="fixed top-4 right-4 bg-emerald-500 text-white px-6 py-3 rounded-xl shadow-lg z-50">

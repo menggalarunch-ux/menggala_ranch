@@ -16,16 +16,27 @@ class WebAuthController extends Controller
     /**
      * Show login form
      */
-    public function showLoginForm()
+    public function showLoginForm(Request $request)
     {
         // Jika sudah login sebagai admin, redirect ke dashboard
         if (session('jwt_token') && session('user_type') === 'admin') {
             return redirect('/admin/dashboard');
         }
         
-        // Jika sudah login sebagai customer, redirect ke beranda
+        // Jika sudah login sebagai customer, redirect ke beranda atau intended_url
         if (session('jwt_token') && session('user_type') === 'customer') {
+            $intendedUrl = session('url.intended');
+            if ($intendedUrl) {
+                session()->forget('url.intended');
+                return redirect($intendedUrl);
+            }
             return redirect('/');
+        }
+        
+        // Jika user mengakses login langsung (via FAB dengan parameter direct=1), clear intended_url
+        // agar setelah login redirect ke beranda, bukan ke halaman yang sebelumnya diakses
+        if ($request->has('direct') && $request->direct == '1') {
+            session()->forget('url.intended');
         }
         
         return view('login');
@@ -168,15 +179,30 @@ class WebAuthController extends Controller
                 'session_id' => session()->getId()
             ]);
 
-            // Redirect ke intended URL jika ada, jika tidak redirect ke beranda
-            $intendedUrl = session('url.intended');
+            // Redirect ke intended URL jika ada (dari request atau session), jika tidak redirect ke beranda
+            // Prioritas: intended_url dari request > session url.intended
+            $intendedUrl = $request->input('intended_url');
+            
+            // Jika tidak ada dari request, cek session (dari middleware redirect)
+            if (!$intendedUrl) {
+                $intendedUrl = session('url.intended');
+            }
+            
+            // Jika ada intended URL, redirect ke sana
             if ($intendedUrl) {
                 session()->forget('url.intended');
+                \Log::info('Customer login: Redirecting to intended URL', [
+                    'intended_url' => $intendedUrl,
+                    'customer_id' => $customer->ID_Customer
+                ]);
                 return redirect($intendedUrl)->with('success', 'Login berhasil! Selamat datang, ' . $customer->Nama_Customer);
             }
 
             // Return with success message (flash data only)
             // Note: jwt_token and user_type should NOT be in flash data, they're already in session
+            \Log::info('Customer login: No intended URL, redirecting to home', [
+                'customer_id' => $customer->ID_Customer
+            ]);
             return redirect('/')->with('success', 'Login berhasil! Selamat datang, ' . $customer->Nama_Customer);
         } catch (\Exception $e) {
             return back()->with('error', 'Login gagal: ' . $e->getMessage())->withInput();
@@ -250,7 +276,7 @@ class WebAuthController extends Controller
             // Token might already be invalid, continue with logout
         }
 
-        session()->forget(['jwt_token', 'user_type', 'user_id', 'user_name']);
+        session()->forget(['jwt_token', 'user_type', 'user_id', 'user_name', 'is_google_oauth']);
         session()->flush();
 
         // Redirect berdasarkan user type
@@ -264,13 +290,19 @@ class WebAuthController extends Controller
     /**
      * Redirect to Google OAuth
      */
-    public function redirectToGoogle()
+    public function redirectToGoogle(Request $request)
     {
         try {
-            // Simpan referer untuk redirect setelah login/register
-            $referer = request()->headers->get('referer');
-            if ($referer) {
-                session()->put('google_oauth_referer', $referer);
+            // Simpan intended URL dari query parameter atau referer
+            $intendedUrl = $request->input('intended');
+            if ($intendedUrl) {
+                session()->put('url.intended', $intendedUrl);
+            } else {
+                // Fallback ke referer jika tidak ada intended URL
+                $referer = request()->headers->get('referer');
+                if ($referer) {
+                    session()->put('google_oauth_referer', $referer);
+                }
             }
             return Socialite::driver('google')->redirect();
         } catch (\Exception $e) {
@@ -279,8 +311,8 @@ class WebAuthController extends Controller
                 'trace' => $e->getTraceAsString()
             ]);
             // Redirect ke halaman sebelumnya atau login sebagai fallback
-            $referer = session('google_oauth_referer', '/login');
-            session()->forget('google_oauth_referer');
+            $referer = session('url.intended') ?: session('google_oauth_referer', '/login');
+            session()->forget(['google_oauth_referer', 'url.intended']);
             return redirect($referer)->with('error', 'Gagal mengakses Google OAuth. Pastikan konfigurasi sudah benar.');
         }
     }
@@ -343,6 +375,7 @@ class WebAuthController extends Controller
             session()->put('user_type', 'customer');
             session()->put('user_id', $customer->ID_Customer);
             session()->put('user_name', $customer->Nama_Customer);
+            session()->put('is_google_oauth', true); // Flag untuk menandakan login via Google OAuth
             session()->save();
 
             \Log::info('Google OAuth login successful', [
@@ -364,9 +397,16 @@ class WebAuthController extends Controller
             $intendedUrl = session('url.intended');
             if ($intendedUrl) {
                 session()->forget('url.intended');
+                \Log::info('Google OAuth login: Redirecting to intended URL', [
+                    'intended_url' => $intendedUrl,
+                    'customer_id' => $customer->ID_Customer
+                ]);
                 return redirect($intendedUrl)->with('success', $successMessage);
             }
 
+            \Log::info('Google OAuth login: No intended URL, redirecting to home', [
+                'customer_id' => $customer->ID_Customer
+            ]);
             return redirect('/')->with('success', $successMessage);
 
         } catch (\Exception $e) {

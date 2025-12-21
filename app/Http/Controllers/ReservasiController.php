@@ -71,9 +71,21 @@ class ReservasiController extends Controller
 
         // Ambil data customer jika sudah login
         $customer = null;
+        $isGoogleOAuth = false; // Flag untuk customer yang login via Google
+        
         if (session('jwt_token') && session('user_type') === 'customer' && session('user_id')) {
             $customerId = session('user_id');
             $customer = Customer::find($customerId);
+            
+            // Deteksi customer yang login via Google OAuth
+            // Cek dari session flag terlebih dahulu (lebih akurat)
+            // Jika tidak ada di session, cek dari No_HP null (untuk backward compatibility)
+            if (session('is_google_oauth') === true) {
+                $isGoogleOAuth = true;
+            } elseif ($customer && is_null($customer->No_HP)) {
+                // Fallback: jika No_HP null, kemungkinan Google OAuth user
+                $isGoogleOAuth = true;
+            }
             
             // Log untuk debugging
             if ($customer) {
@@ -81,7 +93,8 @@ class ReservasiController extends Controller
                     'customer_id' => $customer->ID_Customer,
                     'nama' => $customer->Nama_Customer,
                     'email' => $customer->Email,
-                    'no_hp' => $customer->No_HP
+                    'no_hp' => $customer->No_HP,
+                    'is_google_oauth' => $isGoogleOAuth
                 ]);
             } else {
                 \Log::warning('Customer not found for reservation form', [
@@ -97,7 +110,7 @@ class ReservasiController extends Controller
             ]);
         }
 
-        return view('reservasi', compact('paket', 'harga', 'customer', 'paketWisata'));
+        return view('reservasi', compact('paket', 'harga', 'customer', 'paketWisata', 'isGoogleOAuth'));
     }
 
     public function submit(Request $request)
@@ -116,10 +129,48 @@ class ReservasiController extends Controller
             $customer = Customer::find(session('user_id'));
             
             if ($customer) {
-                // Update data customer jika ada perubahan
-                $customer->update([
-                    'Nama_Customer' => $request->nama,
-                    'No_HP' => $request->no_hp,
+                // Validasi: pastikan email yang dikirim sama dengan email customer yang login
+                if ($request->email !== $customer->Email) {
+                    \Log::warning('Email mismatch in reservation form', [
+                        'customer_id' => $customer->ID_Customer,
+                        'session_email' => $customer->Email,
+                        'request_email' => $request->email
+                    ]);
+                    return back()->withErrors(['email' => 'Email tidak dapat diubah. Gunakan email dari akun Anda.'])->withInput();
+                }
+                
+                // Deteksi apakah customer login via Google OAuth
+                // Cek dari session flag terlebih dahulu (lebih akurat)
+                $isGoogleOAuth = session('is_google_oauth') === true;
+                
+                // Update data customer
+                // Untuk Google OAuth users: selalu update nama dan no_hp (wajib diisi)
+                // Untuk customer biasa: update jika ada perubahan
+                if ($isGoogleOAuth) {
+                    // Google OAuth users: selalu update nama dan no_hp
+                    $customer->update([
+                        'Nama_Customer' => $request->nama,
+                        'No_HP' => $request->no_hp,
+                    ]);
+                } else {
+                    // Customer biasa: update jika ada perubahan
+                    $updateData = [];
+                    if ($customer->Nama_Customer !== $request->nama) {
+                        $updateData['Nama_Customer'] = $request->nama;
+                    }
+                    if ($customer->No_HP !== $request->no_hp) {
+                        $updateData['No_HP'] = $request->no_hp;
+                    }
+                    if (!empty($updateData)) {
+                        $customer->update($updateData);
+                    }
+                }
+                
+                \Log::info('Customer data updated during reservation', [
+                    'customer_id' => $customer->ID_Customer,
+                    'nama' => $request->nama,
+                    'no_hp' => $request->no_hp,
+                    'is_google_oauth' => $isGoogleOAuth
                 ]);
             } else {
                 // Jika customer tidak ditemukan, buat baru
@@ -246,22 +297,24 @@ class ReservasiController extends Controller
             ],
         ];
         
-        // JANGAN tambahkan enabled_payments jika menyebabkan error 500
-        // Biarkan Midtrans menampilkan semua payment methods yang tersedia
-        // Jika payment methods sudah fully activated, uncomment baris di bawah:
-        /*
+        // Filter payment methods - Hapus Akulaku dan Kredivo
+        // Daftar payment methods yang diizinkan (tanpa akulaku dan kredivo)
         $params['enabled_payments'] = [
-            'credit_card',
-            'bca_va',
-            'bni_va',
-            'bri_va',
-            'mandiri_va',
-            'permata_va',
-            'gopay',
-            'shopeepay',
-            'qris',
+            'credit_card',      // Kartu Kredit
+            'bca_va',          // BCA Virtual Account
+            'bni_va',          // BNI Virtual Account
+            'bri_va',          // BRI Virtual Account
+            'mandiri_va',      // Mandiri Virtual Account
+            'permata_va',      // Permata Virtual Account
+            'cimb_va',         // CIMB Virtual Account
+            'gopay',           // GoPay
+            'shopeepay',       // ShopeePay
+            'qris',            // QRIS
+            'indomaret',       // Indomaret
+            'alfamart',        // Alfamart
+            // 'akulaku',      // DIHAPUS - Tidak ditampilkan
+            // 'kredivo',      // DIHAPUS - Tidak ditampilkan
         ];
-        */
         
         // JANGAN tambahkan currency jika tidak diperlukan
         // Midtrans default menggunakan IDR

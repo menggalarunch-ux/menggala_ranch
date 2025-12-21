@@ -19,7 +19,22 @@ class ProfileController extends Controller
             return redirect('/login')->with('error', 'Anda harus login sebagai customer untuk mengakses halaman ini.');
         }
         
-        return view('customer-profile', compact('customer'));
+        // Cek apakah customer login via Google OAuth
+        $isGoogleOAuth = session('is_google_oauth') === true;
+        
+        // Debug logging untuk session messages
+        \Log::info('Customer Profile: index called', [
+            'session_id' => session()->getId(),
+            'has_success' => session()->has('success'),
+            'has_error' => session()->has('error'),
+            'success_value' => session('success'),
+            'error_value' => session('error'),
+            'all_flash_old' => session()->get('_flash.old', []),
+            'all_flash_new' => session()->get('_flash.new', []),
+            'customer_id' => $customerId
+        ]);
+        
+        return view('customer-profile', compact('customer', 'isGoogleOAuth'));
     }
 
     public function updateProfile(Request $request)
@@ -65,9 +80,29 @@ class ProfileController extends Controller
             // Update session
             session(['user_name' => $customer->Nama_Customer]);
 
-            return redirect()->route('customer.profile')->with('success', 'Profile berhasil diperbarui.');
+            // Store success message in session (persistent, not flash)
+            session()->put('_success_message', 'Profile berhasil diperbarui.');
+            session()->save();
+            
+            \Log::info('Customer Profile: Profile updated successfully', [
+                'customer_id' => $customer->ID_Customer,
+                'session_id' => session()->getId(),
+                'has_success_message' => session()->has('_success_message'),
+                'success_message' => session('_success_message')
+            ]);
+
+            return redirect()->route('customer.profile');
         } catch (\Exception $e) {
-            return redirect()->route('customer.profile')->with('error', 'Gagal memperbarui profile: ' . $e->getMessage());
+            session()->put('_error_message', 'Gagal memperbarui profile: ' . $e->getMessage());
+            session()->save();
+            
+            \Log::error('Customer Profile: Profile update failed', [
+                'customer_id' => $customerId,
+                'error' => $e->getMessage(),
+                'session_id' => session()->getId()
+            ]);
+            
+            return redirect()->route('customer.profile');
         }
     }
 
@@ -80,15 +115,38 @@ class ProfileController extends Controller
             return back()->with('error', 'Unauthorized.');
         }
 
-        $request->validate([
-            'current_password' => 'required',
-            'new_password' => 'required|string|min:6|confirmed',
-        ]);
+        // Cek apakah customer login via Google OAuth
+        $isGoogleOAuth = session('is_google_oauth') === true;
+
+        // Validasi berbeda untuk Google OAuth users
+        if ($isGoogleOAuth) {
+            // Google OAuth users: tidak perlu password lama, langsung set password baru
+            $request->validate([
+                'new_password' => 'required|string|min:6|confirmed',
+            ], [
+                'new_password.required' => 'Password baru wajib diisi.',
+                'new_password.min' => 'Password baru minimal 6 karakter.',
+                'new_password.confirmed' => 'Konfirmasi password tidak sesuai.',
+            ]);
+        } else {
+            // Regular users: perlu password lama untuk verifikasi
+            $request->validate([
+                'current_password' => 'required',
+                'new_password' => 'required|string|min:6|confirmed',
+            ], [
+                'current_password.required' => 'Password lama wajib diisi.',
+                'new_password.required' => 'Password baru wajib diisi.',
+                'new_password.min' => 'Password baru minimal 6 karakter.',
+                'new_password.confirmed' => 'Konfirmasi password tidak sesuai.',
+            ]);
+        }
 
         try {
-            // Verify current password
-            if (!Hash::check($request->current_password, $customer->Password)) {
-                return redirect()->route('customer.profile')->with('error', 'Password lama tidak sesuai.');
+            // Verify current password (hanya untuk non-Google OAuth users)
+            if (!$isGoogleOAuth) {
+                if (!Hash::check($request->current_password, $customer->Password)) {
+                    return redirect()->route('customer.profile')->with('error', 'Password lama tidak sesuai.');
+                }
             }
 
             // Update password
@@ -96,9 +154,39 @@ class ProfileController extends Controller
                 'Password' => Hash::make($request->new_password),
             ]);
 
-            return redirect()->route('customer.profile')->with('success', 'Password berhasil diperbarui.');
+            // Hapus flag Google OAuth setelah password di-set (user sekarang punya password sendiri)
+            if ($isGoogleOAuth) {
+                session()->forget('is_google_oauth');
+            }
+
+            $message = $isGoogleOAuth 
+                ? 'Password berhasil dibuat. Sekarang Anda bisa login dengan email dan password Anda.'
+                : 'Password berhasil diperbarui.';
+
+            // Store success message in session (persistent, not flash)
+            session()->put('_success_message', $message);
+            session()->save();
+            
+            \Log::info('Customer Profile: Password updated successfully', [
+                'customer_id' => $customer->ID_Customer,
+                'is_google_oauth' => $isGoogleOAuth,
+                'session_id' => session()->getId(),
+                'has_success_message' => session()->has('_success_message'),
+                'success_message' => session('_success_message')
+            ]);
+
+            return redirect()->route('customer.profile');
         } catch (\Exception $e) {
-            return redirect()->route('customer.profile')->with('error', 'Gagal memperbarui password: ' . $e->getMessage());
+            session()->put('_error_message', 'Gagal memperbarui password: ' . $e->getMessage());
+            session()->save();
+            
+            \Log::error('Customer Profile: Password update failed', [
+                'customer_id' => $customerId,
+                'error' => $e->getMessage(),
+                'session_id' => session()->getId()
+            ]);
+            
+            return redirect()->route('customer.profile');
         }
     }
 }

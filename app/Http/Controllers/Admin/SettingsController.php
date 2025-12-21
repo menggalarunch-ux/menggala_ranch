@@ -12,6 +12,13 @@ class SettingsController extends Controller
 {
     public function index()
     {
+        \Log::info('SettingsController: index called', [
+            'session_id' => session()->getId(),
+            'has_success' => session()->has('_success_message'),
+            'has_error' => session()->has('_error_message'),
+            'all_session_keys' => array_keys(session()->all())
+        ]);
+        
         $adminId = session('user_id');
         $admin = Admin::find($adminId);
         
@@ -24,19 +31,29 @@ class SettingsController extends Controller
 
     public function updateProfile(Request $request)
     {
+        \Log::info('SettingsController: updateProfile called', [
+            'method' => $request->method(),
+            'has_csrf' => $request->has('_token'),
+            'all_input' => $request->all()
+        ]);
+        
         $adminId = session('user_id');
         $admin = Admin::findOrFail($adminId);
 
-        $request->validate([
-            'Nama_Admin' => 'required|string|max:255',
-            'Username' => 'required|string|max:255|unique:admin,Username,' . $adminId . ',ID_Admin',
-            'Foto_Admin' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-        ]);
-
         try {
+            $validated = $request->validate([
+                'Nama_Admin' => 'required|string|max:255',
+                'Foto_Admin' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            ], [
+                'Nama_Admin.required' => 'Nama admin wajib diisi.',
+                'Nama_Admin.max' => 'Nama admin maksimal 255 karakter.',
+                'Foto_Admin.image' => 'File harus berupa gambar.',
+                'Foto_Admin.mimes' => 'Format gambar harus jpeg, png, jpg, atau gif.',
+                'Foto_Admin.max' => 'Ukuran gambar maksimal 2MB.',
+            ]);
+
             $data = [
-                'Nama_Admin' => $request->Nama_Admin,
-                'Username' => $request->Username,
+                'Nama_Admin' => $validated['Nama_Admin'],
             ];
 
             // Handle foto upload
@@ -58,37 +75,84 @@ class SettingsController extends Controller
 
             // Update session
             session(['user_name' => $admin->Nama_Admin]);
-
-            return redirect()->route('admin.settings')->with('success', 'Profile berhasil diperbarui.');
+            
+            // Store success message in session (not flash, so it persists)
+            session(['_success_message' => 'Profile berhasil diperbarui.']);
+            session()->save();
+            
+            \Log::info('SettingsController: Profile updated, session saved', [
+                'has_success' => session()->has('_success_message'),
+                'success_msg' => session('_success_message')
+            ]);
+            
+            return redirect()->route('admin.settings');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            session(['_error_message' => 'Terdapat kesalahan pada data yang diinput.']);
+            session()->save();
+            return redirect()->route('admin.settings')
+                ->withErrors($e->errors())
+                ->withInput();
         } catch (\Exception $e) {
-            return redirect()->route('admin.settings')->with('error', 'Gagal memperbarui profile: ' . $e->getMessage());
+            session(['_error_message' => 'Gagal memperbarui profile: ' . $e->getMessage()]);
+            session()->save();
+            return redirect()->route('admin.settings');
         }
     }
 
     public function updatePassword(Request $request)
     {
+        \Log::info('SettingsController: updatePassword called', [
+            'method' => $request->method(),
+            'has_csrf' => $request->has('_token'),
+            'all_input' => $request->except(['current_password', 'new_password', 'new_password_confirmation'])
+        ]);
+        
         $adminId = session('user_id');
         $admin = Admin::findOrFail($adminId);
 
-        $request->validate([
-            'current_password' => 'required',
-            'new_password' => 'required|string|min:6|confirmed',
-        ]);
-
         try {
+            $validated = $request->validate([
+                'current_password' => 'required',
+                'new_password' => 'required|string|min:6|confirmed',
+            ], [
+                'current_password.required' => 'Password lama wajib diisi.',
+                'new_password.required' => 'Password baru wajib diisi.',
+                'new_password.min' => 'Password baru minimal 6 karakter.',
+                'new_password.confirmed' => 'Konfirmasi password tidak sesuai.',
+            ]);
+
             // Verify current password
-            if (!Hash::check($request->current_password, $admin->Password)) {
-                return redirect()->route('admin.settings')->with('error', 'Password lama tidak sesuai.');
+            if (!Hash::check($validated['current_password'], $admin->Password)) {
+                session(['_error_message' => 'Password lama tidak sesuai.']);
+                session()->save();
+                return redirect()->route('admin.settings');
             }
 
             // Update password
             $admin->update([
-                'Password' => Hash::make($request->new_password),
+                'Password' => Hash::make($validated['new_password']),
             ]);
 
-            return redirect()->route('admin.settings')->with('success', 'Password berhasil diperbarui.');
+            // Store success message in session (not flash, so it persists)
+            session(['_success_message' => 'Password berhasil diperbarui.']);
+            session()->save();
+            
+            \Log::info('SettingsController: Password updated, session saved', [
+                'has_success' => session()->has('_success_message'),
+                'success_msg' => session('_success_message')
+            ]);
+            
+            return redirect()->route('admin.settings');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            session(['_error_message' => 'Terdapat kesalahan pada data yang diinput.']);
+            session()->save();
+            return redirect()->route('admin.settings')
+                ->withErrors($e->errors())
+                ->withInput();
         } catch (\Exception $e) {
-            return redirect()->route('admin.settings')->with('error', 'Gagal memperbarui password: ' . $e->getMessage());
+            session(['_error_message' => 'Gagal memperbarui password: ' . $e->getMessage()]);
+            session()->save();
+            return redirect()->route('admin.settings');
         }
     }
 }

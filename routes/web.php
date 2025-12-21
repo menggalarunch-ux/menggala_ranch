@@ -165,18 +165,23 @@ Route::middleware(['customer.auth'])->group(function () {
 });
 
 Route::get('/pembayaran-berhasil', function (Request $request) {
-    $reservasi = session('reservasi');
+    $reservasi = null;
     
-    // Jika ada ID di query parameter, load dari database
-    if ($request->has('id')) {
+    // Prioritas: Jika ada ID di query parameter, load dari database
+    if ($request->has('id') && $request->id) {
         $reservasi = \App\Models\Reservasi::with(['customer', 'paketWisata', 'pembayaran'])
             ->find($request->id);
     }
     
-    // Jika masih null, coba ambil dari session dengan relasi
-    if ($reservasi && is_object($reservasi) && !$reservasi->relationLoaded('customer')) {
-        $reservasi = \App\Models\Reservasi::with(['customer', 'paketWisata', 'pembayaran'])
-            ->find($reservasi->ID_Reservasi);
+    // Fallback: Jika tidak ada ID, coba ambil dari session
+    if (!$reservasi) {
+        $reservasi = session('reservasi');
+        
+        // Jika masih null, coba ambil dari session dengan relasi
+        if ($reservasi && is_object($reservasi) && !$reservasi->relationLoaded('customer')) {
+            $reservasi = \App\Models\Reservasi::with(['customer', 'paketWisata', 'pembayaran'])
+                ->find($reservasi->ID_Reservasi);
+        }
     }
     
     return view('payment-succes', compact('reservasi'));
@@ -210,8 +215,6 @@ Route::middleware(['admin.auth'])->group(function () {
     Route::get('/admin/customer/export-excel', [CustomerController::class, 'exportExcel'])->name('admin.customer.export-excel');
     Route::get('/admin/customer/export-pdf', [CustomerController::class, 'exportPdf'])->name('admin.customer.export-pdf');
     Route::get('/admin/customer/{id}', [CustomerController::class, 'show'])->name('admin.customer.show');
-    Route::put('/admin/customer/{id}', [CustomerController::class, 'update'])->name('admin.customer.update');
-    Route::delete('/admin/customer/{id}', [CustomerController::class, 'destroy'])->name('admin.customer.destroy');
 
     Route::get('/admin/kelola-ulasan', [UlasanController::class, 'index'])->name('admin.kelola-ulasan');
     Route::get('/admin/ulasan/{id}', [UlasanController::class, 'show'])->name('admin.ulasan.show');

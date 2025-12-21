@@ -4,8 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\PaketWisata;
+use App\Models\Reservasi;
+use App\Models\Ulasan;
+use App\Models\Pembayaran;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 /**
@@ -25,6 +30,42 @@ class PaketWisataController extends Controller
      *     path="/api/paket-wisata",
      *     tags={"Public - Paket Wisata"},
      *     summary="List all active tour packages",
+     *     @OA\Parameter(
+     *         name="search",
+     *         in="query",
+     *         description="Search by package name or location",
+     *         required=false,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Parameter(
+     *         name="status",
+     *         in="query",
+     *         description="Filter by status",
+     *         required=false,
+     *         @OA\Schema(type="string", enum={"Aktif", "Nonaktif"})
+     *     ),
+     *     @OA\Parameter(
+     *         name="per_page",
+     *         in="query",
+     *         description="Items per page",
+     *         required=false,
+     *         @OA\Schema(type="integer", default=10)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="List of tour packages",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     *     )
+     * 
+     * @OA\Get(
+     *     path="/api/admin/paket-wisata",
+     *     tags={"Admin - Paket Wisata"},
+     *     summary="List all tour packages (Admin)",
+     *     security={{"bearerAuth":{}}},
      *     @OA\Parameter(
      *         name="search",
      *         in="query",
@@ -209,6 +250,28 @@ class PaketWisataController extends Controller
      *         )
      *     ),
      *     @OA\Response(response=404, description="Package not found")
+     *     )
+     * 
+     * @OA\Get(
+     *     path="/api/admin/paket-wisata/{id}",
+     *     tags={"Admin - Paket Wisata"},
+     *     summary="Get tour package details (Admin)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="id",
+     *         in="path",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Package details",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     ),
+     *     @OA\Response(response=404, description="Package not found")
      * )
      */
     public function show($id)
@@ -271,15 +334,100 @@ class PaketWisataController extends Controller
      *     )
      * )
      */
+    /**
+     * Parse multipart/form-data from raw input for PUT requests
+     */
+    private function parseMultipartFormData($rawInput, $contentType)
+    {
+        $data = [];
+        
+        // Extract boundary from Content-Type header
+        if (preg_match('/boundary=([^;]+)/i', $contentType, $matches)) {
+            $boundary = trim($matches[1], '"');
+        } else {
+            return $data;
+        }
+        
+        // Split by boundary
+        $parts = explode('--' . $boundary, $rawInput);
+        
+        foreach ($parts as $part) {
+            // Skip empty parts and closing boundary
+            $part = trim($part);
+            if ($part === '' || $part === '--') {
+                continue;
+            }
+            
+            // Find Content-Disposition header
+            if (preg_match('/Content-Disposition:\s*form-data;\s*name="([^"]+)"(?:;\s*filename="([^"]+)")?/i', $part, $matches)) {
+                $fieldName = $matches[1];
+                
+                // Skip file fields for now (we'll handle them separately)
+                if (isset($matches[2]) && $matches[2] !== '') {
+                    continue;
+                }
+                
+                // Extract value (everything after the first double CRLF)
+                $headerEnd = strpos($part, "\r\n\r\n");
+                if ($headerEnd !== false) {
+                    $value = substr($part, $headerEnd + 4);
+                    // Remove trailing CRLF if present
+                    $value = rtrim($value, "\r\n");
+                    $data[$fieldName] = $value;
+                }
+            }
+        }
+        
+        return $data;
+    }
+
     public function update(Request $request, $id)
     {
         $paket = PaketWisata::findOrFail($id);
 
-        $validated = $request->validate([
+        // Laravel doesn't parse multipart/form-data for PUT requests
+        // We need to parse it manually from raw input
+        $data = [];
+        
+        // Try reading from $_POST first (works for POST requests)
+        if (!empty($_POST)) {
+            $data = $_POST;
+        } else {
+            // For PUT requests, parse from raw input
+            $contentType = $request->header('Content-Type', '');
+            if (strpos($contentType, 'multipart/form-data') !== false) {
+                $rawInput = file_get_contents('php://input');
+                $data = $this->parseMultipartFormData($rawInput, $contentType);
+            }
+        }
+        
+        // Also try reading from input() as fallback
+        $inputFields = ['Nama_Paket', 'Deskripsi_Paket', 'Deskripsi_Singkat', 'Harga_Tiket', 
+                       'Fasilitas', 'Aktivitas', 'FAQ', 'Status', 'removed_galeri'];
+        
+        foreach ($inputFields as $field) {
+            $value = $request->input($field);
+            if ($value !== null && $value !== '') {
+                $data[$field] = $value;
+            } elseif (!isset($data[$field]) && isset($_POST[$field])) {
+                $data[$field] = $_POST[$field];
+            }
+        }
+        
+        // Handle Harga_Tiket conversion
+        if (isset($data['Harga_Tiket'])) {
+            $data['Harga_Tiket'] = (int) $data['Harga_Tiket'];
+        }
+        
+        // Merge the data back to request for validation
+        $request->merge($data);
+
+        // Validate using Validator directly with merged data
+        $validator = Validator::make($data, [
             'Nama_Paket' => 'required|string|max:255',
             'Deskripsi_Paket' => 'required|string',
             'Deskripsi_Singkat' => 'nullable|string|max:500',
-            'Harga_Tiket' => 'required|integer|min:0',
+            'Harga_Tiket' => 'required|integer|min:1',
             'Gambar_Card' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'Fasilitas' => 'nullable|string',
             'Aktivitas' => 'nullable|string',
@@ -287,7 +435,32 @@ class PaketWisataController extends Controller
             'Galeri_Files.*' => 'image|mimes:jpeg,png,jpg,gif|max:2048',
             'FAQ' => 'nullable|string',
             'Status' => 'required|in:Aktif,Nonaktif',
+            'removed_galeri' => 'nullable|string',
         ]);
+        
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors(),
+                'debug' => [
+                    'post_data' => $_POST,
+                    'parsed_data' => $data,
+                    'request_all' => $request->all(),
+                    'content_type' => $request->header('Content-Type'),
+                    'method' => $request->method(),
+                ]
+            ], 422);
+        }
+        
+        $validated = $validator->validated();
+        
+        // Trim string values to remove whitespace
+        $validated['Nama_Paket'] = trim($validated['Nama_Paket']);
+        $validated['Deskripsi_Paket'] = trim($validated['Deskripsi_Paket']);
+        if (isset($validated['Deskripsi_Singkat']) && !empty($validated['Deskripsi_Singkat'])) {
+            $validated['Deskripsi_Singkat'] = trim($validated['Deskripsi_Singkat']);
+        }
 
         try {
             // Handle file uploads
@@ -415,32 +588,93 @@ class PaketWisataController extends Controller
      */
     public function destroy($id)
     {
+        DB::beginTransaction();
         try {
             $paket = PaketWisata::findOrFail($id);
 
-            // Delete images
-            if ($paket->Gambar_Card) {
-                Storage::disk('public')->delete($paket->Gambar_Card);
+            // Delete related ulasan first (if any)
+            $ulasanCount = Ulasan::where('ID_Paket', $id)->count();
+            if ($ulasanCount > 0) {
+                Ulasan::where('ID_Paket', $id)->delete();
             }
-
-            // Delete galeri images
-            if (is_array($paket->Galeri)) {
-                foreach ($paket->Galeri as $gambar) {
-                    $path = strpos($gambar, '/storage/') === 0 
-                        ? str_replace('/storage/', '', $gambar) 
-                        : $gambar;
-                    Storage::disk('public')->delete($path);
+            
+            // Delete related reservasi and their pembayaran first (if any)
+            $reservasiList = Reservasi::where('ID_Paket', $id)->get();
+            $reservasiCount = $reservasiList->count();
+            if ($reservasiCount > 0) {
+                foreach ($reservasiList as $reservasi) {
+                    // Delete pembayaran related to this reservasi first
+                    $pembayaranCount = Pembayaran::where('ID_Reservasi', $reservasi->ID_Reservasi)->count();
+                    if ($pembayaranCount > 0) {
+                        Pembayaran::where('ID_Reservasi', $reservasi->ID_Reservasi)->delete();
+                    }
+                    // Then delete the reservasi
+                    $reservasi->delete();
                 }
             }
 
+            // Delete images
+            if ($paket->Gambar_Card) {
+                $cardPath = $paket->Gambar_Card;
+                // Handle URL format (convert to path)
+                if (strpos($cardPath, '/storage/') === 0) {
+                    $cardPath = str_replace('/storage/', '', $cardPath);
+                } elseif (strpos($cardPath, 'http') === 0) {
+                    $parsed = parse_url($cardPath);
+                    if (isset($parsed['path'])) {
+                        $cardPath = str_replace('/storage/', '', $parsed['path']);
+                    }
+                }
+                if ($cardPath && Storage::disk('public')->exists($cardPath)) {
+                    Storage::disk('public')->delete($cardPath);
+                }
+            }
+
+            // Delete galeri images
+            if (is_array($paket->Galeri) && !empty($paket->Galeri)) {
+                foreach ($paket->Galeri as $gambar) {
+                    $galeriPath = $gambar;
+                    // Handle URL format (convert to path)
+                    if (strpos($gambar, '/storage/') === 0) {
+                        $galeriPath = str_replace('/storage/', '', $gambar);
+                    } elseif (strpos($gambar, 'http') === 0) {
+                        $parsed = parse_url($gambar);
+                        if (isset($parsed['path'])) {
+                            $galeriPath = str_replace('/storage/', '', $parsed['path']);
+                        }
+                    }
+                    if ($galeriPath && Storage::disk('public')->exists($galeriPath)) {
+                        Storage::disk('public')->delete($galeriPath);
+                    }
+                }
+            }
+
+            // Delete the paket record
             $paket->delete();
+
+            DB::commit();
 
             return response()->json([
                 'success' => true,
-                'message' => 'Paket wisata berhasil dihapus.'
+                'message' => 'Paket wisata berhasil dihapus.' . 
+                    ($reservasiCount > 0 ? " ($reservasiCount reservasi dan $ulasanCount ulasan terkait juga dihapus.)" : '')
             ]);
 
+        } catch (\Illuminate\Database\QueryException $e) {
+            DB::rollBack();
+            // Handle foreign key constraint errors
+            if ($e->getCode() == 23000) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal menghapus paket wisata: Paket ini masih digunakan dalam reservasi atau ulasan. Silakan hapus data terkait terlebih dahulu.'
+                ], 409);
+            }
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus paket wisata: ' . $e->getMessage()
+            ], 500);
         } catch (\Exception $e) {
+            DB::rollBack();
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal menghapus paket wisata: ' . $e->getMessage()

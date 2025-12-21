@@ -348,27 +348,6 @@ class AuthController extends Controller
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/me",
-     *     tags={"Authentication"},
-     *     summary="Get authenticated user",
-     *     description="Get current authenticated user (customer or admin)",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Response(
-     *         response=200,
-     *         description="User information",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="data", type="object")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=401,
-     *         description="Unauthorized"
-     *     )
-     * )
-     */
     public function me(Request $request)
     {
         try {
@@ -412,6 +391,26 @@ class AuthController extends Controller
      *     tags={"Authentication"},
      *     summary="Logout user",
      *     description="Logout and invalidate JWT token",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Logout successful",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="success", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Successfully logged out")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Failed to logout"
+     *     )
+     *     )
+     * 
+     * @OA\Post(
+     *     path="/api/admin/logout",
+     *     tags={"Authentication"},
+     *     summary="Logout admin",
+     *     description="Logout admin and invalidate JWT token",
      *     security={{"bearerAuth":{}}},
      *     @OA\Response(
      *         response=200,

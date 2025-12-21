@@ -13,6 +13,19 @@
       box-shadow: 0 30px 70px rgba(15, 23, 42, 0.08);
       backdrop-filter: blur(18px);
     }
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.3s ease-out;
+    }
   </style>
 </head>
 <body class="bg-gradient-to-br from-emerald-50 via-white to-slate-50 min-h-screen">
@@ -194,35 +207,48 @@
     <!-- Password Settings -->
     <section class="glass rounded-3xl p-8 border border-white">
       <div class="flex items-center gap-3 mb-6">
-        <div class="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
         </div>
-        <h2 class="text-xl font-bold text-slate-800">Ubah Password</h2>
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">
+            @if($isGoogleOAuth ?? false)
+              Buat Password
+            @else
+              Ubah Password
+            @endif
+          </h2>
+          @if($isGoogleOAuth ?? false)
+            <p class="text-sm text-slate-500 mt-1">Anda login menggunakan Google. Buat password untuk login dengan email dan password.</p>
+          @endif
+        </div>
       </div>
 
       <form action="{{ route('customer.profile.password') }}" method="POST" class="space-y-4 max-w-md">
         @csrf
         @method('PUT')
 
+        @if(!($isGoogleOAuth ?? false))
         <div>
           <label class="block text-sm font-semibold text-slate-700 mb-2">
             Password Lama <span class="text-rose-500">*</span>
           </label>
           <input type="password" name="current_password" required
-                 class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 outline-none">
+                 class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 outline-none">
           @error('current_password')
             <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
           @enderror
         </div>
+        @endif
 
         <div>
           <label class="block text-sm font-semibold text-slate-700 mb-2">
             Password Baru <span class="text-rose-500">*</span>
           </label>
           <input type="password" name="new_password" required minlength="6"
-                 class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 outline-none">
+                 class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 outline-none">
           @error('new_password')
             <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
           @enderror
@@ -233,12 +259,16 @@
             Konfirmasi Password Baru <span class="text-rose-500">*</span>
           </label>
           <input type="password" name="new_password_confirmation" required minlength="6"
-                 class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 outline-none">
+                 class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 outline-none">
         </div>
 
         <div class="pt-4">
-          <button type="submit" class="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition">
-            Ubah Password
+          <button type="submit" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold transition">
+            @if($isGoogleOAuth ?? false)
+              Buat Password
+            @else
+              Ubah Password
+            @endif
           </button>
         </div>
       </form>
@@ -264,16 +294,90 @@
     </section>
   </main>
 
-  @if(session('success'))
-  <div id="successAlert" class="fixed top-4 right-4 bg-emerald-500 text-white px-6 py-3 rounded-xl shadow-lg z-50">
-    {{ session('success') }}
+  @php
+    // Check both flash and regular session (like admin-settings)
+    $successMessage = session('success') ?? session('_success_message');
+    $errorMessage = session('error') ?? session('_error_message');
+    $hasSuccess = !empty($successMessage);
+    $hasError = !empty($errorMessage);
+    
+    // Debug logging
+    \Log::info('Customer Profile View: Session check', [
+      'has_success_flash' => session()->has('success'),
+      'has_error_flash' => session()->has('error'),
+      'has_success_regular' => session()->has('_success_message'),
+      'has_error_regular' => session()->has('_error_message'),
+      'success_value' => $successMessage,
+      'error_value' => $errorMessage,
+      'session_id' => session()->getId(),
+      'all_session_keys' => array_keys(session()->all())
+    ]);
+    
+    // Clear session messages after reading (if using regular session)
+    if (session('_success_message')) {
+      session()->forget('_success_message');
+    }
+    if (session('_error_message')) {
+      session()->forget('_error_message');
+    }
+  @endphp
+
+  @if($successMessage)
+  <div id="successAlert" style="position: fixed !important; top: 20px !important; right: 20px !important; z-index: 99999 !important; background: #10b981 !important; color: white !important; padding: 16px 24px !important; border-radius: 12px !important; box-shadow: 0 10px 25px rgba(0,0,0,0.2) !important; display: flex !important; align-items: center !important; gap: 12px !important; min-width: 300px !important; max-width: 500px !important;">
+    <svg xmlns="http://www.w3.org/2000/svg" style="width: 20px; height: 20px; flex-shrink: 0;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <span style="flex: 1;">{{ $successMessage }}</span>
+    <button onclick="closeAlert('successAlert')" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 4px; border-radius: 4px; cursor: pointer; flex-shrink: 0; transition: background 0.2s;">
+      <svg xmlns="http://www.w3.org/2000/svg" style="width: 16px; height: 16px;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
   </div>
+  <script>
+    setTimeout(function() {
+      const alert = document.getElementById('successAlert');
+      if (alert && alert.parentNode) {
+        alert.style.transition = 'opacity 0.5s, transform 0.5s';
+        alert.style.opacity = '0';
+        alert.style.transform = 'translateX(100%)';
+        setTimeout(function() { 
+          if (alert && alert.parentNode) {
+            alert.remove(); 
+          }
+        }, 500);
+      }
+    }, 5000);
+  </script>
   @endif
 
-  @if(session('error'))
-  <div id="errorAlert" class="fixed top-4 right-4 bg-rose-500 text-white px-6 py-3 rounded-xl shadow-lg z-50">
-    {{ session('error') }}
+  @if($errorMessage)
+  <div id="errorAlert" style="position: fixed !important; top: 20px !important; right: 20px !important; z-index: 99999 !important; background: #ef4444 !important; color: white !important; padding: 16px 24px !important; border-radius: 12px !important; box-shadow: 0 10px 25px rgba(0,0,0,0.2) !important; display: flex !important; align-items: center !important; gap: 12px !important; min-width: 300px !important; max-width: 500px !important;">
+    <svg xmlns="http://www.w3.org/2000/svg" style="width: 20px; height: 20px; flex-shrink: 0;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <span style="flex: 1;">{{ $errorMessage }}</span>
+    <button onclick="closeAlert('errorAlert')" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 4px; border-radius: 4px; cursor: pointer; flex-shrink: 0; transition: background 0.2s;">
+      <svg xmlns="http://www.w3.org/2000/svg" style="width: 16px; height: 16px;" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
   </div>
+  <script>
+    setTimeout(function() {
+      const alert = document.getElementById('errorAlert');
+      if (alert && alert.parentNode) {
+        alert.style.transition = 'opacity 0.5s, transform 0.5s';
+        alert.style.opacity = '0';
+        alert.style.transform = 'translateX(100%)';
+        setTimeout(function() { 
+          if (alert && alert.parentNode) {
+            alert.remove(); 
+          }
+        }, 500);
+      }
+    }, 5000);
+  </script>
   @endif
 
   <script>
@@ -296,17 +400,45 @@
       reader.readAsDataURL(event.target.files[0]);
     }
 
-    // Auto hide alerts
-    setTimeout(() => {
-      const alerts = document.querySelectorAll('#successAlert, #errorAlert');
-      alerts.forEach(alert => {
-        if (alert) {
-          alert.style.transition = 'opacity 0.5s';
-          alert.style.opacity = '0';
-          setTimeout(() => alert.remove(), 500);
-        }
-      });
-    }, 3000);
+    function closeAlert(alertId) {
+      const alert = document.getElementById(alertId);
+      if (alert) {
+        alert.style.transition = 'opacity 0.3s, transform 0.3s';
+        alert.style.opacity = '0';
+        alert.style.transform = 'translateX(100%)';
+        setTimeout(() => alert.remove(), 300);
+      }
+    }
+
+    // Auto hide alerts after 5 seconds
+    document.addEventListener('DOMContentLoaded', function() {
+      console.log('Customer Profile: DOMContentLoaded - Checking for alerts');
+      const successAlert = document.getElementById('successAlert');
+      const errorAlert = document.getElementById('errorAlert');
+      
+      console.log('Success alert element:', successAlert);
+      console.log('Error alert element:', errorAlert);
+      
+      if (successAlert) {
+        console.log('Success alert found, will auto-hide in 5 seconds');
+        console.log('Success message:', successAlert.textContent);
+        setTimeout(() => {
+          closeAlert('successAlert');
+        }, 5000);
+      } else {
+        console.log('Success alert NOT found in DOM');
+      }
+      
+      if (errorAlert) {
+        console.log('Error alert found, will auto-hide in 5 seconds');
+        console.log('Error message:', errorAlert.textContent);
+        setTimeout(() => {
+          closeAlert('errorAlert');
+        }, 5000);
+      } else {
+        console.log('Error alert NOT found in DOM');
+      }
+    });
   </script>
 </body>
 </html>

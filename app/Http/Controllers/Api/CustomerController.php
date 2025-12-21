@@ -9,6 +9,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * @OA\Tag(
+ *     name="Admin - Customer",
+ *     description="Admin endpoints for managing customers"
+ * )
+ * @OA\Tag(
+ *     name="Customer - Profile",
+ *     description="Customer endpoints for profile management"
+ * )
+ */
 class CustomerController extends Controller
 {
     /**
@@ -133,109 +143,6 @@ class CustomerController extends Controller
         }
     }
 
-    /**
-     * @OA\Put(
-     *     path="/api/admin/customer/{id}",
-     *     tags={"Admin - Customer"},
-     *     summary="Update customer (Admin)",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         required=true,
-     *         @OA\Schema(type="integer")
-     *     ),
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"Nama_Customer","Email"},
-     *             @OA\Property(property="Nama_Customer", type="string", example="John Doe"),
-     *             @OA\Property(property="Email", type="string", format="email", example="john@example.com"),
-     *             @OA\Property(property="No_HP", type="string", example="081234567890"),
-     *             @OA\Property(property="Status", type="string", example="Aktif")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Customer updated successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string"),
-     *             @OA\Property(property="data", type="object")
-     *         )
-     *     )
-     * )
-     */
-    public function update(Request $request, $id)
-    {
-        $request->validate([
-            'Nama_Customer' => 'required|string|max:255',
-            'Email' => 'required|email|max:255|unique:customer,Email,' . $id . ',ID_Customer',
-            'No_HP' => 'nullable|string|max:20',
-            'Status' => 'nullable|string|max:50',
-        ]);
-
-        try {
-            $customer = Customer::findOrFail($id);
-            $customer->update([
-                'Nama_Customer' => $request->Nama_Customer,
-                'Email' => $request->Email,
-                'No_HP' => $request->No_HP,
-                'Status' => $request->Status ?? $customer->Status,
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Data customer berhasil diperbarui.',
-                'data' => $customer->fresh()
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal memperbarui customer: ' . $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * @OA\Delete(
-     *     path="/api/admin/customer/{id}",
-     *     tags={"Admin - Customer"},
-     *     summary="Delete customer (Admin)",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         required=true,
-     *         @OA\Schema(type="integer")
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Customer deleted successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string")
-     *         )
-     *     )
-     * )
-     */
-    public function destroy($id)
-    {
-        try {
-            $customer = Customer::findOrFail($id);
-            $customer->delete();
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Customer berhasil dihapus.'
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal menghapus customer: ' . $e->getMessage()
-            ], 500);
-        }
-    }
 
     /**
      * @OA\Get(
@@ -255,11 +162,33 @@ class CustomerController extends Controller
      */
     public function profile(Request $request)
     {
-        $customer = $request->user();
+        // Get customer from customer guard (set by JwtCustomer middleware)
+        $customer = auth('customer')->user();
+        
+        // Fallback: try to get from request
+        if (!$customer) {
+            $customer = $request->user();
+        }
+        
+        // If still no customer, return error
+        if (!$customer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Customer tidak ditemukan atau tidak terautentikasi.'
+            ], 401);
+        }
         
         return response()->json([
             'success' => true,
-            'data' => $customer
+            'data' => [
+                'ID_Customer' => $customer->ID_Customer,
+                'Nama_Customer' => $customer->Nama_Customer,
+                'Email' => $customer->Email,
+                'No_HP' => $customer->No_HP,
+                'Foto_Customer' => $customer->Foto_Customer ? asset('storage/' . $customer->Foto_Customer) : null,
+                'Tanggal_Daftar' => $customer->Tanggal_Daftar,
+                'Status' => $customer->Status,
+            ]
         ]);
     }
 
@@ -271,12 +200,15 @@ class CustomerController extends Controller
      *     security={{"bearerAuth":{}}},
      *     @OA\RequestBody(
      *         required=true,
-     *         @OA\JsonContent(
-     *             required={"Nama_Customer","Email"},
-     *             @OA\Property(property="Nama_Customer", type="string", example="John Doe"),
-     *             @OA\Property(property="Email", type="string", format="email", example="john@example.com"),
-     *             @OA\Property(property="No_HP", type="string", example="081234567890"),
-     *             @OA\Property(property="Foto_Customer", type="string", format="binary", description="Profile picture")
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"Nama_Customer","Email"},
+     *                 @OA\Property(property="Nama_Customer", type="string", example="John Doe"),
+     *                 @OA\Property(property="Email", type="string", format="email", example="john@example.com"),
+     *                 @OA\Property(property="No_HP", type="string", nullable=true, example="081234567890"),
+     *                 @OA\Property(property="Foto_Customer", type="string", format="binary", nullable=true, description="Profile picture file")
+     *             )
      *         )
      *     ),
      *     @OA\Response(
@@ -287,18 +219,43 @@ class CustomerController extends Controller
      *             @OA\Property(property="message", type="string"),
      *             @OA\Property(property="data", type="object")
      *         )
-     *     )
+     *     ),
+     *     @OA\Response(response=422, description="Validation error"),
+     *     @OA\Response(response=401, description="Unauthorized")
      * )
      */
     public function updateProfile(Request $request)
     {
-        $customer = $request->user();
+        // Get customer from customer guard
+        $customer = auth('customer')->user();
+        
+        // Fallback: try to get from request
+        if (!$customer) {
+            $customer = $request->user();
+        }
+        
+        if (!$customer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Customer tidak ditemukan atau tidak terautentikasi.'
+            ], 401);
+        }
 
         $request->validate([
             'Nama_Customer' => 'required|string|max:255',
             'Email' => 'required|email|max:255|unique:customer,Email,' . $customer->ID_Customer . ',ID_Customer',
             'No_HP' => 'nullable|string|max:20',
             'Foto_Customer' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+        ], [
+            'Nama_Customer.required' => 'Nama customer wajib diisi.',
+            'Nama_Customer.max' => 'Nama customer maksimal 255 karakter.',
+            'Email.required' => 'Email wajib diisi.',
+            'Email.email' => 'Format email tidak valid.',
+            'Email.unique' => 'Email sudah digunakan.',
+            'No_HP.max' => 'Nomor HP maksimal 20 karakter.',
+            'Foto_Customer.image' => 'File harus berupa gambar.',
+            'Foto_Customer.mimes' => 'Format gambar harus jpeg, png, jpg, atau gif.',
+            'Foto_Customer.max' => 'Ukuran gambar maksimal 2MB.',
         ]);
 
         try {
@@ -342,8 +299,8 @@ class CustomerController extends Controller
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"current_password","new_password","new_password_confirmation"},
-     *             @OA\Property(property="current_password", type="string", format="password", example="oldpassword"),
+     *             required={"new_password","new_password_confirmation"},
+     *             @OA\Property(property="current_password", type="string", format="password", nullable=true, description="Required for regular users, optional for Google OAuth users", example="oldpassword"),
      *             @OA\Property(property="new_password", type="string", format="password", example="newpassword123"),
      *             @OA\Property(property="new_password_confirmation", type="string", format="password", example="newpassword123")
      *         )
@@ -363,26 +320,53 @@ class CustomerController extends Controller
     {
         $customer = $request->user();
 
-        $request->validate([
-            'current_password' => 'required',
-            'new_password' => 'required|string|min:6|confirmed',
-        ]);
+        // Deteksi Google OAuth users: jika No_HP null dan password adalah random (panjang > 50 karakter hash)
+        // Atau kita bisa cek apakah customer pernah login via Google OAuth sebelumnya
+        $isGoogleOAuth = empty($customer->No_HP) && strlen($customer->Password) > 50;
+
+        // Validasi berbeda untuk Google OAuth users
+        if ($isGoogleOAuth) {
+            $request->validate([
+                'new_password' => 'required|string|min:6|confirmed',
+            ], [
+                'new_password.required' => 'Password baru wajib diisi.',
+                'new_password.min' => 'Password baru minimal 6 karakter.',
+                'new_password.confirmed' => 'Konfirmasi password tidak sesuai.',
+            ]);
+        } else {
+            $request->validate([
+                'current_password' => 'required',
+                'new_password' => 'required|string|min:6|confirmed',
+            ], [
+                'current_password.required' => 'Password lama wajib diisi.',
+                'new_password.required' => 'Password baru wajib diisi.',
+                'new_password.min' => 'Password baru minimal 6 karakter.',
+                'new_password.confirmed' => 'Konfirmasi password tidak sesuai.',
+            ]);
+        }
 
         try {
-            if (!Hash::check($request->current_password, $customer->Password)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Password lama tidak sesuai.'
-                ], 422);
+            // Verify current password (hanya untuk non-Google OAuth users)
+            if (!$isGoogleOAuth) {
+                if (!Hash::check($request->current_password, $customer->Password)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Password lama tidak sesuai.'
+                    ], 422);
+                }
             }
 
             $customer->update([
                 'Password' => Hash::make($request->new_password),
             ]);
 
+            $message = $isGoogleOAuth 
+                ? 'Password berhasil dibuat. Sekarang Anda bisa login dengan email dan password Anda.'
+                : 'Password berhasil diperbarui.';
+
             return response()->json([
                 'success' => true,
-                'message' => 'Password berhasil diperbarui.'
+                'message' => $message
             ]);
         } catch (\Exception $e) {
             return response()->json([

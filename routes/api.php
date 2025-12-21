@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\PaketWisataController;
 use App\Http\Controllers\Api\ReservasiController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\UlasanController;
+use App\Http\Controllers\Api\AdminController;
 
 /*
 |--------------------------------------------------------------------------
@@ -41,6 +42,7 @@ Route::middleware('jwt.customer')->group(function () {
     
     // Customer reservations
     Route::get('/customer/reservations', [ReservasiController::class, 'customerReservations'])->name('api.customer.reservations');
+    Route::post('/customer/reservations', [ReservasiController::class, 'store'])->name('api.customer.reservations.store');
     Route::get('/customer/reservations/{id}', [ReservasiController::class, 'show'])->name('api.customer.reservation.show');
     
     // Customer reviews
@@ -54,6 +56,11 @@ Route::middleware('jwt.admin')->group(function () {
     Route::get('/admin/me', [AuthController::class, 'me'])->name('api.admin.me');
     Route::post('/admin/logout', [AuthController::class, 'logout'])->name('api.admin.logout');
     
+    // Admin profile
+    Route::get('/admin/profile', [AdminController::class, 'profile'])->name('api.admin.profile');
+    Route::put('/admin/profile', [AdminController::class, 'updateProfile'])->name('api.admin.update');
+    Route::put('/admin/password', [AdminController::class, 'updatePassword'])->name('api.admin.password');
+    
     // Paket Wisata CRUD
     Route::apiResource('admin/paket-wisata', PaketWisataController::class);
     
@@ -62,14 +69,11 @@ Route::middleware('jwt.admin')->group(function () {
     Route::get('/admin/reservasi/{id}', [ReservasiController::class, 'show'])->name('api.admin.reservasi.show');
     Route::delete('/admin/reservasi/{id}', [ReservasiController::class, 'destroy'])->name('api.admin.reservasi.destroy');
     
-    // Customer management
+    // Customer management (read-only)
     Route::get('/admin/customer', [CustomerController::class, 'index'])->name('api.admin.customer.index');
     Route::get('/admin/customer/{id}', [CustomerController::class, 'show'])->name('api.admin.customer.show');
-    Route::put('/admin/customer/{id}', [CustomerController::class, 'update'])->name('api.admin.customer.update');
-    Route::delete('/admin/customer/{id}', [CustomerController::class, 'destroy'])->name('api.admin.customer.destroy');
     
-    // Ulasan management
+    // Ulasan management (read-only)
     Route::get('/admin/ulasan', [UlasanController::class, 'index'])->name('api.admin.ulasan.index');
     Route::get('/admin/ulasan/{id}', [UlasanController::class, 'show'])->name('api.admin.ulasan.show');
-    Route::delete('/admin/ulasan/{id}', [UlasanController::class, 'destroy'])->name('api.admin.ulasan.destroy');
 });

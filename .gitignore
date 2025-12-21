@@ -16,3 +16,8 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+
+# Setup scripts dengan placeholder (tidak mengandung secret)
+# setup-google-oauth.php
+# verify-google-oauth.php
+# reset-admin-password.php

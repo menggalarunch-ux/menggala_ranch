@@ -502,6 +502,240 @@
   </section>
   <!-- End Footer -->
 
+  <!-- Floating Action Button (FAB) untuk Login - Subtle & Non-intrusive -->
+  @if(!session('jwt_token') || session('user_type') !== 'customer')
+  <div id="loginFAB" class="fixed bottom-5 right-5 z-40 fab-container">
+    <div class="fab-wrapper">
+      <!-- Close Button (X) - bisa di-dismiss -->
+      <button onclick="dismissFAB()" class="fab-close" aria-label="Tutup" title="Tutup">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+      
+      <!-- Main FAB Button -->
+      <a href="{{ route('login') }}?direct=1" 
+         class="fab-button group"
+         title="Masuk ke akun Anda">
+        <!-- Icon User -->
+        <svg xmlns="http://www.w3.org/2000/svg" class="fab-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        </svg>
+        <!-- Tooltip Text (appears on hover) -->
+        <span class="fab-tooltip">Masuk</span>
+      </a>
+    </div>
+  </div>
+
+  <style>
+    /* FAB Container - Subtle & Elegant */
+    .fab-container {
+      animation: fabFadeIn 0.6s ease-out;
+    }
+    
+    .fab-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    /* Main FAB Button - Minimal & Clean */
+    .fab-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 3.5rem;
+      height: 3.5rem;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: 50%;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 
+                  0 2px 4px rgba(0, 0, 0, 0.04);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      text-decoration: none;
+      position: relative;
+    }
+    
+    .fab-button:hover {
+      background: rgba(255, 255, 255, 1);
+      border-color: rgba(16, 185, 129, 0.4);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.15),
+                  0 2px 6px rgba(0, 0, 0, 0.08);
+      transform: translateY(-2px) scale(1.05);
+    }
+    
+    .fab-button:active {
+      transform: translateY(0) scale(0.98);
+    }
+    
+    /* Icon - Soft Emerald Color */
+    .fab-icon {
+      width: 1.25rem;
+      height: 1.25rem;
+      color: #10b981;
+      transition: all 0.3s ease;
+    }
+    
+    .fab-button:hover .fab-icon {
+      color: #059669;
+      transform: scale(1.1);
+    }
+    
+    /* Tooltip - Appears on hover */
+    .fab-tooltip {
+      position: absolute;
+      right: calc(100% + 0.75rem);
+      white-space: nowrap;
+      background: rgba(17, 24, 39, 0.95);
+      backdrop-filter: blur(8px);
+      color: white;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-10px);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .fab-tooltip::after {
+      content: '';
+      position: absolute;
+      left: 100%;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 6px solid transparent;
+      border-left-color: rgba(17, 24, 39, 0.95);
+    }
+    
+    .fab-button:hover .fab-tooltip {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    
+    /* Close Button - Subtle X */
+    .fab-close {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 50%;
+      color: rgba(239, 68, 68, 0.7);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    .fab-wrapper:hover .fab-close {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    
+    .fab-close:hover {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.3);
+      color: rgba(239, 68, 68, 0.9);
+      transform: scale(1.1);
+    }
+    
+    /* Fade In Animation */
+    @keyframes fabFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(30px) scale(0.8);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    
+    /* Mobile Optimizations */
+    @media (max-width: 640px) {
+      .fab-container {
+        bottom: 1rem;
+        right: 1rem;
+      }
+      
+      .fab-button {
+        width: 3rem;
+        height: 3rem;
+      }
+      
+      .fab-icon {
+        width: 1.125rem;
+        height: 1.125rem;
+      }
+      
+      /* Hide tooltip on mobile */
+      .fab-tooltip {
+        display: none;
+      }
+      
+      /* Show close button on mobile */
+      .fab-close {
+        opacity: 0.6;
+        pointer-events: auto;
+      }
+    }
+    
+    /* Tablet adjustments */
+    @media (min-width: 641px) and (max-width: 1024px) {
+      .fab-container {
+        bottom: 1.25rem;
+        right: 1.25rem;
+      }
+    }
+  </style>
+
+  <script>
+    // Dismiss FAB function
+    function dismissFAB() {
+      const fab = document.getElementById('loginFAB');
+      if (fab) {
+        fab.style.animation = 'fabFadeOut 0.3s ease-out';
+        setTimeout(() => {
+          fab.style.display = 'none';
+          // Store dismissal in sessionStorage to persist across page loads
+          sessionStorage.setItem('fabDismissed', 'true');
+        }, 300);
+      }
+    }
+    
+    // Check if FAB was dismissed
+    if (sessionStorage.getItem('fabDismissed') === 'true') {
+      const fab = document.getElementById('loginFAB');
+      if (fab) {
+        fab.style.display = 'none';
+      }
+    }
+    
+    // Fade out animation
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes fabFadeOut {
+        from {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+        to {
+          opacity: 0;
+          transform: translateY(20px) scale(0.8);
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  </script>
+  @endif
+
 </body>
 </html>
 

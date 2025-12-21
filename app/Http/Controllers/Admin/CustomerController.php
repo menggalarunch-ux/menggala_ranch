@@ -90,40 +90,6 @@ class CustomerController extends Controller
         return response()->json($data);
     }
 
-    public function update(Request $request, $id)
-    {
-        $request->validate([
-            'Nama_Customer' => 'required|string|max:255',
-            'Email' => 'required|email|max:255|unique:customer,Email,' . $id . ',ID_Customer',
-            'No_HP' => 'nullable|string|max:20',
-            'Status' => 'nullable|string|max:50',
-        ]);
-
-        try {
-            $customer = Customer::findOrFail($id);
-            $customer->update([
-                'Nama_Customer' => $request->Nama_Customer,
-                'Email' => $request->Email,
-                'No_HP' => $request->No_HP,
-                'Status' => $request->Status ?? $customer->Status,
-            ]);
-
-            return redirect()->route('admin.kelola-customer')->with('success', 'Data customer berhasil diperbarui.');
-        } catch (\Exception $e) {
-            return redirect()->route('admin.kelola-customer')->with('error', 'Gagal memperbarui customer: ' . $e->getMessage());
-        }
-    }
-
-    public function destroy($id)
-    {
-        try {
-            $customer = Customer::findOrFail($id);
-            $customer->delete();
-            return redirect()->route('admin.kelola-customer')->with('success', 'Customer berhasil dihapus.');
-        } catch (\Exception $e) {
-            return redirect()->route('admin.kelola-customer')->with('error', 'Gagal menghapus customer: ' . $e->getMessage());
-        }
-    }
 
     public function exportExcel(Request $request)
     {

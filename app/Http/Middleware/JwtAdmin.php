@@ -39,7 +39,25 @@ class JwtAdmin
 
             // Authenticate using admin guard
             JWTAuth::setToken($token);
-            $user = JWTAuth::setRequest($request)->parseToken()->authenticate('admin');
+            
+            // Parse token to get payload
+            $payload = JWTAuth::getPayload();
+            $userId = $payload->get('sub');
+            $userType = $payload->get('type');
+            
+            // Verify user type is admin
+            if ($userType !== 'admin') {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Akses ditolak. Token bukan untuk admin.'
+                    ], 403);
+                }
+                return redirect('/login')->with('error', 'Akses ditolak');
+            }
+            
+            // Find admin by ID
+            $user = \App\Models\Admin::find($userId);
 
             if (!$user) {
                 if ($request->expectsJson()) {

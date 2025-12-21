@@ -6,6 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Ulasan;
 use Illuminate\Http\Request;
 
+/**
+ * @OA\Tag(
+ *     name="Admin - Ulasan",
+ *     description="Admin endpoints for managing reviews"
+ * )
+ * @OA\Tag(
+ *     name="Customer - Ulasan",
+ *     description="Customer endpoints for managing reviews"
+ * )
+ */
 class UlasanController extends Controller
 {
     /**
@@ -120,45 +130,6 @@ class UlasanController extends Controller
         }
     }
 
-    /**
-     * @OA\Delete(
-     *     path="/api/admin/ulasan/{id}",
-     *     tags={"Admin - Ulasan"},
-     *     summary="Delete review (Admin)",
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         required=true,
-     *         @OA\Schema(type="integer")
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Review deleted successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string")
-     *         )
-     *     )
-     * )
-     */
-    public function destroy($id)
-    {
-        try {
-            $ulasan = Ulasan::findOrFail($id);
-            $ulasan->delete();
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Ulasan berhasil dihapus.'
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal menghapus ulasan: ' . $e->getMessage()
-            ], 500);
-        }
-    }
 
     /**
      * @OA\Get(
